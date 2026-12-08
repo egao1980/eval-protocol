@@ -17,7 +17,7 @@ Lispy **CLOS** evaluation API for [cl-stack](https://github.com/egao1980/cl-stac
   (stack-eval:eval-report run))
 ```
 
-Scorer or target failure → `scorer-error` (`:cause`) with restarts `skip-case`, `retry-case`, `score-as-failure`.
+Scorer or target failure → `scorer-error` (`:cause`, `:case`, and `:scorer` when a scorer failed) with restarts `skip-case`, `retry-case`, `score-as-failure`. It is signalled from a `handler-bind`, so the debugger still sees the failing frames (0.3.1).
 
 ## Roles, trials, promotion (0.2.0)
 
