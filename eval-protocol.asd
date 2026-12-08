@@ -1,5 +1,5 @@
 (defsystem "eval-protocol"
-  :version "0.3.0"
+  :version "0.3.1"
   :description "CLOS evaluation protocol for cl-stack (datasets, scorers, gates)"
   :author "egao1980"
   :license "MIT"
@@ -15,7 +15,7 @@
   :in-order-to ((test-op (test-op "eval-protocol/tests"))))
 
 (defsystem "eval-protocol/judge"
-  :version "0.3.0"
+  :version "0.3.1"
   :description "LLM-judge scorer for eval-protocol"
   :author "egao1980"
   :license "MIT"

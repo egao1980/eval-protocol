@@ -409,42 +409,51 @@
 ;;; --- run-eval ---------------------------------------------------------------
 
 (defun %evaluate-case (case target-fn scorers)
-  (tagbody
-   :retry-case
-     (return-from %evaluate-case
-       (multiple-value-bind (ok actual score cause)
-           (handler-case
-               (let* ((actual (funcall target-fn (eval-case-input case)))
-                      (scores (loop for s in scorers
-                                    collect (score-case s case actual))))
-                 (values t actual (%combine-scores scores) nil))
-             (error (c)
-               (values nil nil nil c)))
-         (if ok
-             (make-eval-case-result :case case :actual actual :score score)
-             (restart-case
-                 (error 'scorer-error
-                        :message (princ-to-string cause)
-                        :cause cause
-                        :case case)
-               (skip-case ()
-                 :report "Skip this eval case"
-                 (make-eval-case-result
-                  :case case
-                  :skipped-p t
-                  :score (make-eval-score :value 0 :verdict :skip
-                                          :rationale "skipped")))
-               (retry-case ()
-                 :report "Retry this eval case"
-                 (go :retry-case))
-               (score-as-failure ()
-                 :report "Record this case as a failure"
-                 (make-eval-case-result
-                  :case case
-                  :score (make-eval-score
-                          :value 0
-                          :verdict :fail
-                          :rationale (format nil "failure: ~a" cause))))))))))
+  "Run TARGET-FN and SCORERS on CASE. An error from either is signalled as
+SCORER-ERROR (:CASE, :CAUSE, and :SCORER when a scorer failed) from a
+HANDLER-BIND, so the failing frames are still on the stack. Restarts:
+SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
+  (loop
+    (let ((scorer nil)
+          (cause nil))
+      (restart-case
+          (handler-bind
+              ((error
+                 (lambda (c)
+                   (setf cause (if (typep c 'scorer-error)
+                                   (or (scorer-error-cause c) c)
+                                   c))
+                   ;; A scorer's own SCORER-ERROR goes up as is.
+                   (unless (typep c 'scorer-error)
+                     (error 'scorer-error
+                            :message (princ-to-string c)
+                            :cause c
+                            :case case
+                            :scorer scorer)))))
+            (let* ((actual (funcall target-fn (eval-case-input case)))
+                   (scores (loop for s in scorers
+                                 do (setf scorer s)
+                                 collect (score-case s case actual))))
+              (return (make-eval-case-result :case case :actual actual
+                                             :score (%combine-scores scores)))))
+        (skip-case ()
+          :report "Skip this eval case"
+          (return (make-eval-case-result
+                   :case case
+                   :skipped-p t
+                   :score (make-eval-score :value 0 :verdict :skip
+                                           :rationale "skipped"))))
+        (retry-case ()
+          :report "Retry this eval case"
+          nil)
+        (score-as-failure ()
+          :report "Record this case as a failure"
+          (return (make-eval-case-result
+                   :case case
+                   :score (make-eval-score
+                           :value 0
+                           :verdict :fail
+                           :rationale (format nil "failure: ~a" cause)))))))))
 
 (defgeneric run-eval (dataset target-fn &key scorers parallel)
   (:documentation "Run TARGET-FN (lambda (input) actual) on DATASET.

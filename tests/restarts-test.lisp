@@ -60,3 +60,61 @@
                x))))
     (ok (>= attempts 2))
     (ok (= 2 (eval-protocol:eval-run-n run)))))
+
+;;; #4: SCORER-ERROR names the scorer and is signalled with the failing
+;;; scorer's frames still live.
+(defvar *inside-scorer* nil)
+
+(defclass %exploding-scorer (eval-protocol:eval-scorer) ())
+
+(defmethod eval-protocol:score-case ((scorer %exploding-scorer) case actual)
+  (declare (ignore case actual))
+  (let ((*inside-scorer* t))
+    (error "scorer exploded")))
+
+(deftest scorer-error-names-scorer-on-live-stack
+  (let* ((scorer (make-instance '%exploding-scorer))
+         (seen nil)
+         (run (handler-bind ((eval-protocol:scorer-error
+                               (lambda (c)
+                                 (push (list (eval-protocol:scorer-error-scorer c)
+                                             *inside-scorer*
+                                             (eval-protocol:eval-case-input
+                                              (eval-protocol:scorer-error-case c))
+                                             (princ-to-string
+                                              (eval-protocol:scorer-error-cause c)))
+                                       seen)
+                                 (invoke-restart 'eval-protocol:score-as-failure))))
+                (eval-protocol:run-eval
+                 (eval-protocol:make-eval-dataset
+                  :name "s" :cases (list (eval-protocol:make-eval-case :input 7 :expected 7)))
+                 #'identity
+                 :scorers (list (eval-protocol:make-exact-match-scorer) scorer)))))
+    (ok (equal (list (list scorer t 7 "scorer exploded")) seen))
+    (ok (search "scorer exploded"
+                (eval-protocol:eval-score-rationale
+                 (eval-protocol:eval-case-result-score
+                  (first (eval-protocol:eval-run-results run))))))))
+
+(deftest target-error-has-no-scorer
+  (let ((seen :unset))
+    (handler-bind ((eval-protocol:scorer-error
+                     (lambda (c)
+                       (setf seen (eval-protocol:scorer-error-scorer c))
+                       (invoke-restart 'eval-protocol:skip-case))))
+      (eval-protocol:run-eval (%boom-dataset) #'%boom-target))
+    (ok (null seen))))
+
+(deftest scorer-own-scorer-error-passes-through
+  (let ((seen nil))
+    (handler-bind ((eval-protocol:scorer-error
+                     (lambda (c)
+                       (push (eval-protocol:scorer-error-scorer c) seen)
+                       (invoke-restart 'eval-protocol:skip-case))))
+      (eval-protocol:run-eval
+       (eval-protocol:make-eval-dataset
+        :name "n" :cases (list (eval-protocol:make-eval-case :input "x" :expected 1)))
+       #'identity
+       :scorers (list (eval-protocol:make-numeric-tolerance-scorer))))
+    (ok (= 1 (length seen)))
+    (ok (typep (first seen) 'eval-protocol:numeric-tolerance-scorer))))
