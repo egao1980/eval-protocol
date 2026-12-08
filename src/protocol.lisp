@@ -1,7 +1,7 @@
 (in-package #:eval-protocol)
 
 ;;; Versioned datasets, built-in scorers, runs, reports, promotion gates.
-;;; LLM-free — json-protocol is a soft dependency (encode/decode when bound).
+;;; LLM-free. JSON via json-protocol: the caller loads a backend (jzon).
 
 (defconstant +fnv1a-offset-64+ #xcbf29ce484222325)
 (defconstant +fnv1a-prime-64+ #x00000100000001b3)
@@ -148,29 +148,6 @@
           (*print-radix* nil))
       (prin1-to-string sexp))))
 
-(defun %utf8-bytes (string)
-  (let ((out (make-array (* 4 (length string))
-                         :element-type '(unsigned-byte 8)
-                         :fill-pointer 0)))
-    (loop for c across string
-          for cp = (char-code c)
-          do (cond
-               ((< cp #x80)
-                (vector-push cp out))
-               ((< cp #x800)
-                (vector-push (logior #xc0 (ash cp -6)) out)
-                (vector-push (logior #x80 (logand cp #x3f)) out))
-               ((< cp #x10000)
-                (vector-push (logior #xe0 (ash cp -12)) out)
-                (vector-push (logior #x80 (logand (ash cp -6) #x3f)) out)
-                (vector-push (logior #x80 (logand cp #x3f)) out))
-               (t
-                (vector-push (logior #xf0 (logand (ash cp -18) #x07)) out)
-                (vector-push (logior #x80 (logand (ash cp -12) #x3f)) out)
-                (vector-push (logior #x80 (logand (ash cp -6) #x3f)) out)
-                (vector-push (logior #x80 (logand cp #x3f)) out))))
-    (copy-seq out)))
-
 (defun %fnv1a-64 (bytes)
   (let ((h +fnv1a-offset-64+))
     (loop for b across bytes
@@ -181,7 +158,7 @@
 (defun %dataset-content-hash (cases)
   (let* ((canonical (mapcar #'%canonical-case cases))
          (printed (%canonical-string canonical))
-         (digest (%fnv1a-64 (%utf8-bytes printed))))
+         (digest (%fnv1a-64 (encoding-protocol:encode printed :encoding :utf-8))))
     (string-downcase (format nil "~16,'0x" digest))))
 
 (defun make-eval-dataset (&key name (cases nil) (provenance nil) (role nil))
@@ -474,23 +451,30 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
 ;;; --- report / serdes --------------------------------------------------------
 
 (defun %json-bound-p ()
-  (let* ((pkg (find-package '#:json-protocol))
-         (backend (and pkg (find-symbol "*JSON-BACKEND*" pkg))))
-    (and backend (symbol-value backend))))
+  json-protocol:*json-backend*)
 
 (defun %json-encode (value)
-  (let* ((pkg (find-package '#:json-protocol))
-         (encode (and pkg (find-symbol "ENCODE" pkg))))
-    (when (and encode (fboundp encode) (%json-bound-p))
-      (ignore-errors (funcall encode value)))))
+  "JSON text of VALUE, or NIL when no json-protocol backend is loaded."
+  (when (%json-bound-p)
+    (json-protocol:encode value)))
 
 (defun %json-decode (source)
-  (let* ((pkg (find-package '#:json-protocol))
-         (decode (and pkg (find-symbol "DECODE" pkg))))
-    (when (and decode (fboundp decode) (%json-bound-p))
-      (ignore-errors (funcall decode source)))))
+  "Decoded SOURCE, or NIL when no json-protocol backend is loaded.
+   Malformed JSON signals EVAL-ERROR."
+  (when (%json-bound-p)
+    (handler-case (json-protocol:decode source)
+      (json-protocol:json-parse-error (e)
+        (error 'eval-error
+               :message (format nil "invalid dataset JSON: ~a" e))))))
+
+(defun %plain-plist-p (value)
+  "VALUE is a non-empty proper list of keyword / value pairs."
+  (and (consp value) (%proper-list-p value) (evenp (length value))
+       (loop for k in value by #'cddr always (keywordp k))))
 
 (defun %jsonify (value)
+  "SEXP report value → json-protocol value. A plist is an object; a
+   (:TYPE . plist) is an object with \"type\"; other lists are arrays."
   (cond
     ((hash-table-p value)
      (let ((out (make-hash-table :test 'equal)))
@@ -500,9 +484,8 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
                         (%jsonify v)))
                 value)
        out))
-    ((keywordp value) (string-downcase (symbol-name value)))
+    ((or (null value) (eq value t) (stringp value) (numberp value)) value)
     ((symbolp value) (string-downcase (symbol-name value)))
-    ((or (stringp value) (numberp value) (null value)) value)
     ((eval-case-p value)
      (%jsonify (list :input (eval-case-input value)
                      :expected (eval-case-expected value)
@@ -510,19 +493,22 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
                      :role (eval-case-role value)
                      :source (eval-case-source value)
                      :parent-version (eval-case-parent-version value))))
+    ((%plain-plist-p value)
+     (let ((ht (make-hash-table :test 'equal)))
+       (loop for (k v) on value by #'cddr
+             do (setf (gethash (string-downcase (symbol-name k)) ht)
+                      (%jsonify v)))
+       ht))
     ((and (consp value) (keywordp (car value)) (%proper-list-p value)
-          (evenp (length (cdr value))))
+          (%plain-plist-p (cdr value)))
      (let ((ht (make-hash-table :test 'equal)))
        (loop for (k v) on (cdr value) by #'cddr
              do (setf (gethash (string-downcase (princ-to-string k)) ht)
                       (%jsonify v)))
        (setf (gethash "type" ht) (string-downcase (symbol-name (car value))))
        ht))
-    ((and (consp value) (keywordp (car value)) (%proper-list-p value))
-     (mapcar #'%jsonify value))
-    ((consp value)
-     (mapcar #'%jsonify value))
-    ((and (vectorp value) (not (stringp value)))
+    ((or (consp value) (and (vectorp value) (not (stringp value))))
+     ;; A vector: a list of pairs must not encode as an alist object.
      (map 'vector #'%jsonify value))
     (t (princ-to-string value))))
 

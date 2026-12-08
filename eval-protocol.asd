@@ -1,9 +1,9 @@
 (defsystem "eval-protocol"
-  :version "0.3.1"
+  :version "0.3.2"
   :description "CLOS evaluation protocol for cl-stack (datasets, scorers, gates)"
   :author "egao1980"
   :license "MIT"
-  :depends-on ()
+  :depends-on ((:version "encoding-protocol" "0.2.0") (:version "json-protocol" "0.3.0"))
   :properties (:cl-repo
                (:ci (:with ("eval-protocol/judge"))))
   :serial t
@@ -15,11 +15,11 @@
   :in-order-to ((test-op (test-op "eval-protocol/tests"))))
 
 (defsystem "eval-protocol/judge"
-  :version "0.3.1"
+  :version "0.3.2"
   :description "LLM-judge scorer for eval-protocol"
   :author "egao1980"
   :license "MIT"
-  :depends-on ("eval-protocol" "llm-protocol")
+  :depends-on ("eval-protocol" "llm-protocol" (:version "json-protocol" "0.3.0") "json-backend-jzon")
   :serial t
   :pathname "src/judge"
   :components ((:file "scorer"))
