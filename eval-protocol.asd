@@ -26,7 +26,7 @@
   :in-order-to ((test-op (test-op "eval-protocol/tests"))))
 
 (defsystem "eval-protocol/tests"
-  :depends-on ("eval-protocol" "eval-protocol/judge" "llm-protocol" "rove")
+  :depends-on ("eval-protocol" "eval-protocol/judge" "llm-protocol" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
