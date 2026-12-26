@@ -19,7 +19,7 @@ Lispy **CLOS** evaluation API for [cl-stack](https://github.com/egao1980/cl-stac
 
 Scorer or target failure → `scorer-error` (`:cause`, `:case`, and `:scorer` when a scorer failed) with restarts `skip-case`, `retry-case`, `score-as-failure`. It is signalled from a `handler-bind`, so the debugger still sees the failing frames (0.3.1).
 
-JSON (0.3.2): `eval-report` / `dump-dataset` / `load-dataset` with `:format :json` use json-protocol once a backend is loaded (`json-backend-jzon`; `eval-protocol/judge` loads it). A plist becomes an object, other lists arrays, so a JSON dump loads back with the same version hash. The judge parses its reply with json-protocol.
+JSON (0.3.2): `eval-report` / `dump-dataset` / `load-dataset` with `:format :json` use json-protocol (its built-in backend unless the application selects another). A plist becomes an object, other lists arrays, so a JSON dump loads back with the same version hash. The judge parses its reply with json-protocol.
 
 ## Roles, trials, promotion (0.2.0)
 

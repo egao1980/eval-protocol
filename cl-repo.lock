@@ -5,58 +5,37 @@
  (:system "babel" :version "0.5.0" :index-digest
   "sha256:e163898ebbfdf2a26b9ce63823e0c4312e122ff4ed6e202150760e0ce9534150"
   :registry "https://ghcr.io")
- (:system "closer-mop" :version "1.0.0" :index-digest
-  "sha256:b6c3b880298b24b64f0e2dff8cec3edf8b6a6a036517c6dc20caf6536ee3d118"
+ (:system "closer-mop" :version "1.0.0.1" :index-digest
+  "sha256:1f7d4d834dfcfb8dd31ab6a40c558fd18769afe1028e00a26562f7a56cedc7a4"
   :registry "https://ghcr.io")
- (:system "com.inuoe.jzon" :version "1.1.4" :index-digest
-  "sha256:354a697170464d561c79499ea420df2e3d7fd05498637db91942ae03ae28973d"
+ (:system "concurrency-protocol" :version "0.4.0" :index-digest
+  "sha256:15df88df04f6b758baab249ff9cd67d22b93b7c42d893ad9eb915821c7e6585a"
   :registry "https://ghcr.io")
- (:system "concurrency-protocol" :version "0.2.0" :index-digest
-  "sha256:97eb1515baad40e0a985783f08dc602bd6d22c1f4bdbc4c35e19ab983060c522"
+ (:system "encoding-protocol" :version "0.25.0" :index-digest
+  "sha256:32fafc7d46d7db0a46527855f804a56bc59995c06f5645e4dc3d974b5f0cebff"
   :registry "https://ghcr.io")
- (:system "documentation-utils" :version "1.2.0" :index-digest
-  "sha256:0523117faf38ab3937c0232840b5b45cdffb2b8f8a9858fc4492052ab681fd52"
+ (:system "json-protocol" :version "0.22.0" :index-digest
+  "sha256:fdea12a6932059e781824fffa5273ed23c9f4fc2dd3fb5a2f3b77ec7fd9b0753"
   :registry "https://ghcr.io")
- (:system "encoding-protocol" :version "0.19.0" :index-digest
-  "sha256:4c523951c7777cbce344dadd7b2612c415dd0c946acd2aca0aedcb9bf3d3cb9f"
+ (:system "llm-protocol" :version "0.14.1" :index-digest
+  "sha256:618b35b4db4852ca3e59ceef493ab12e2e7db2ab47dfa495442fcec99fdff1f6"
   :registry "https://ghcr.io")
- (:system "flexi-streams" :version "1.0.20" :index-digest
-  "sha256:418f76178d70b1de62323bba7f8ebef03adad126142516bbe083243cbf438e13"
-  :registry "https://ghcr.io")
- (:system "float-features" :version "1.1.0" :index-digest
-  "sha256:14c9694333c875adb1198a46c400f6f8f9a98ee3c7eed0bae3cdf4f7cf928ffb"
-  :registry "https://ghcr.io")
- (:system "json-backend-jzon" :version "0.3.1" :index-digest
-  "sha256:33c93ecbd6cb19d9480157ff2750aec2be626e0f3f600ad9ad15877910fdd581"
-  :registry "https://ghcr.io")
- (:system "json-protocol" :version "0.3.0" :index-digest
-  "sha256:0c16cdd128ce8742ebd6aaa6fa1f9f89e8683351c52f32b00a96153b00d1a02c"
-  :registry "https://ghcr.io")
- (:system "llm-protocol" :version "0.14.0" :index-digest
-  "sha256:28867b24144f08467e302175cf3351c6da672fc9269c2abbdfbd74c961fb4857"
-  :registry "https://ghcr.io")
- (:system "process-protocol" :version "0.14.0" :index-digest
-  "sha256:9bb820b4be59f192d88126bab0965979692d8424685aaacf85fd9e114f4fc22d"
-  :registry "https://ghcr.io")
- (:system "rove" :version "0.15.1" :index-digest
-  "sha256:352f0c047606faff941e6b55372ac032a2ff8d754965e9ffd2b2d4e9f208b3aa"
+ (:system "rove" :version "0.16.1" :index-digest
+  "sha256:18139a2d5350a2a2d3b302ee83878c1514562d7e84598b5634caa7ac04e46b5d"
   :registry "https://ghcr.io")
  (:system "rove-fixtures" :version "0.1.2" :index-digest
   "sha256:a50c5a3b32c6431a11226528183e546b91f487cfe37f362dd0bf4ec8fa2114d4"
   :registry "https://ghcr.io")
- (:system "serdes-protocol" :version "0.4.0" :index-digest
-  "sha256:f3081a32cb5198f7488e0065d93812d2ff2d0bf501d6088b97dec776d857eb87"
+ (:system "serdes-protocol" :version "0.7.0" :index-digest
+  "sha256:77916af7275f2d2b2bf4fa68da2c6807eb8683ee18dd95b2a64e6a4607ba3dbf"
   :registry "https://ghcr.io")
  (:system "trivial-features" :version "1.0.2" :index-digest
   "sha256:433c8dcbd97c2124d8892a31add7e5bcffdc0bfa5ede0790585903133beaafe8"
   :registry "https://ghcr.io")
- (:system "trivial-gray-streams" :version "2.1" :index-digest
-  "sha256:3e24b9712a66f2325b95c553d2da0e975a3646751bb061076e1b3248e22a3534"
-  :registry "https://ghcr.io")
- (:system "trivial-indent" :version "1.0.0" :index-digest
-  "sha256:a63f3d912658577fd0acf20e84709766f06e6a70922761a02d0200b65d3d1878"
+ (:system "trivial-gray-streams" :version "2.1.0.1" :index-digest
+  "sha256:1f7be86321371fe6541d1e721e6785104b78e6648c48bbd385bba21b6e4dbb99"
   :registry "https://ghcr.io"))
 ;;; the project files this lock was resolved from
 (:inputs
  (("eval-protocol.asd"
-   "sha256:4e0dcc9788983be71785e555700e8f14f68532a2b5855b2c7f9eb6cf349926f2")))
+   "sha256:472d25bc42eb71115efd52d619575ffdb9465eacd3f91c1ca30ac8dc9f483e91")))

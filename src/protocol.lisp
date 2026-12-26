@@ -1,7 +1,7 @@
 (in-package #:eval-protocol)
 
 ;;; Versioned datasets, built-in scorers, runs, reports, promotion gates.
-;;; LLM-free. JSON via json-protocol: the caller loads a backend (jzon).
+;;; LLM-free. JSON via json-protocol, on the backend the application selects.
 
 (defconstant +fnv1a-offset-64+ #xcbf29ce484222325)
 (defconstant +fnv1a-prime-64+ #x00000100000001b3)
@@ -450,22 +450,12 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
 
 ;;; --- report / serdes --------------------------------------------------------
 
-(defun %json-bound-p ()
-  json-protocol:*json-backend*)
-
-(defun %json-encode (value)
-  "JSON text of VALUE, or NIL when no json-protocol backend is loaded."
-  (when (%json-bound-p)
-    (json-protocol:encode value)))
-
 (defun %json-decode (source)
-  "Decoded SOURCE, or NIL when no json-protocol backend is loaded.
-   Malformed JSON signals EVAL-ERROR."
-  (when (%json-bound-p)
-    (handler-case (json-protocol:decode source)
-      (json-protocol:json-parse-error (e)
-        (error 'eval-error
-               :message (format nil "invalid dataset JSON: ~a" e))))))
+  "Decoded SOURCE. Malformed JSON signals EVAL-ERROR."
+  (handler-case (json-protocol:decode source)
+    (json-protocol:json-parse-error (e)
+      (error 'eval-error
+             :message (format nil "invalid dataset JSON: ~a" e)))))
 
 (defun %plain-plist-p (value)
   "VALUE is a non-empty proper list of keyword / value pairs."
@@ -534,33 +524,12 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
                                  :version (eval-dataset-version ds)))
           :results (mapcar #'%result-sexp (eval-run-results run)))))
 
-(defun %pretty-sexp-string (sexp)
-  (with-output-to-string (s)
-    (let ((*print-pretty* t)
-          (*print-circle* nil)
-          (*print-readably* nil))
-      (prin1 sexp s))))
-
 (defun %json-report-string (sexp)
-  (or (%json-encode (%jsonify sexp))
-      (restart-case
-          (error 'eval-error
-                 :message "*json-backend* is unbound — load a json-protocol backend or use :format :sexp")
-        (use-value (value)
-          :report "Use a supplied report string"
-          :interactive (lambda ()
-                         (format *query-io* "Report: ")
-                         (force-output *query-io*)
-                         (list (read *query-io*)))
-          value)
-        (continue ()
-          :report "Pretty-print the sexp report instead"
-          (%pretty-sexp-string sexp)))))
+  (json-protocol:encode (%jsonify sexp)))
 
 (defgeneric eval-report (run &key format)
   (:documentation "Serialize RUN. FORMAT :SEXP (default) → list; :JSON → string
-   via json-protocol when *JSON-BACKEND* is bound, else EVAL-ERROR with
-   USE-VALUE / CONTINUE (pretty sexp)."))
+   via json-protocol."))
 
 (defmethod eval-report ((run eval-run) &key (format :sexp))
   (let ((sexp (%run-sexp run)))
@@ -699,28 +668,14 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
               :message (format nil "cannot read dataset from ~s" source)))))
 
 (defun dump-dataset (dataset &key (format :sexp) stream)
-  "Serialize DATASET. FORMAT :SEXP (default) always works; :JSON uses
-   json-protocol when *JSON-BACKEND* is bound. STREAM may be a stream or
-   pathname; NIL returns a string."
+  "Serialize DATASET. FORMAT :SEXP (default) or :JSON (json-protocol).
+   STREAM may be a stream or pathname; NIL returns a string."
   (check-type dataset eval-dataset)
   (let ((text (ecase format
                 ((:sexp :lisp)
                  (%write-sexp (%dataset-sexp dataset)))
                 ((:json)
-                 (or (%json-encode (%jsonify (%dataset-sexp dataset)))
-                     (restart-case
-                         (error 'eval-error
-                                :message "*json-backend* is unbound — load a json-protocol backend or use :format :sexp")
-                       (use-value (value)
-                         :report "Use a supplied dump string"
-                         :interactive (lambda ()
-                                        (format *query-io* "Dump: ")
-                                        (force-output *query-io*)
-                                        (list (read *query-io*)))
-                         value)
-                       (continue ()
-                         :report "Pretty-print the sexp dump instead"
-                         (%write-sexp (%dataset-sexp dataset)))))))))
+                 (json-protocol:encode (%jsonify (%dataset-sexp dataset)))))))
     (cond
       ((null stream) text)
       ((streamp stream)
@@ -728,22 +683,22 @@ SKIP-CASE, RETRY-CASE, SCORE-AS-FAILURE."
        text)
       (t
        (with-open-file (s stream :direction :output :if-exists :supersede
-                          :if-does-not-exist :create)
+                                 :if-does-not-exist :create)
          (write-string text s))
        text))))
 
 (defun load-dataset (source &key (format :sexp))
-  "Read a dataset. FORMAT :SEXP (default) uses READ; :JSON uses json-protocol
-   when *JSON-BACKEND* is bound. SOURCE is a string, pathname, or stream."
+  "Read a dataset. FORMAT :SEXP (default) uses READ; :JSON uses json-protocol.
+   SOURCE is a string, pathname, or stream. JSON that is not an object signals
+   EVAL-ERROR with a USE-VALUE restart."
   (ecase format
     ((:sexp :lisp)
      (%dataset-from-plist (%read-sexp-source source)))
     ((:json)
      (let ((decoded (%json-decode (%slurp-source source))))
-       (unless decoded
+       (unless (hash-table-p decoded)
          (restart-case
-             (error 'eval-error
-                    :message "*json-backend* is unbound — load a json-protocol backend or use :format :sexp")
+             (error 'eval-error :message "dataset JSON is not an object")
            (use-value (value)
              :report "Use a supplied EVAL-DATASET"
              :interactive (lambda ()

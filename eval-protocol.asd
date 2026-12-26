@@ -1,9 +1,9 @@
 (defsystem "eval-protocol"
-  :version "0.3.2"
+  :version "0.3.3"
   :description "CLOS evaluation protocol for cl-stack (datasets, scorers, gates)"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "encoding-protocol" "0.2.0") (:version "json-protocol" "0.3.0"))
+  :depends-on ((:version "encoding-protocol" "0.2.0") (:version "json-protocol" "0.22.0"))
   :properties (:cl-repo
                (:ci (:with ("eval-protocol/judge"))))
   :serial t
@@ -15,11 +15,11 @@
   :in-order-to ((test-op (test-op "eval-protocol/tests"))))
 
 (defsystem "eval-protocol/judge"
-  :version "0.3.2"
+  :version "0.3.3"
   :description "LLM-judge scorer for eval-protocol"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("eval-protocol" "llm-protocol" (:version "json-protocol" "0.3.0") "json-backend-jzon")
+  :depends-on ("eval-protocol" (:version "llm-protocol" "0.14.1") (:version "json-protocol" "0.22.0"))
   :serial t
   :pathname "src/judge"
   :components ((:file "scorer"))
