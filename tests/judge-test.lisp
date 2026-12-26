@@ -57,3 +57,8 @@
     (ok (equal "j" (eval-protocol:eval-dataset-name loaded)))
     (ok (equal (eval-protocol:eval-dataset-version d)
                (eval-protocol:eval-dataset-version loaded)))))
+
+(deftest load-dataset-json-not-an-object
+  (dolist (text '("false" "null" "[1]" "{"))
+    (ok (signals (eval-protocol:load-dataset text :format :json) 'eval-protocol:eval-error)
+        text)))
