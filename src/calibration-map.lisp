@@ -59,10 +59,13 @@
   (let* ((pairs (%normalize-predictions predictions))
          (positive (count-if #'cdr pairs))
          (negative (- (length pairs) positive))
-         (high (/ (+ positive 1d0) (+ positive 2)))
-         (low (/ 1d0 (+ negative 2)))
+         ;; In a vector, not two variables: SBCL 2.6.7 (fixed by 2.6.10) keeps two
+         ;; floats in registers and (if correct high low) in the loop
+         ;; overwrites HIGH with LOW after the first incorrect pair.
+         (targets (vector (/ 1d0 (+ negative 2))
+                          (/ (+ positive 1d0) (+ positive 2))))
          (points (loop for (p . correct) in pairs
-                       collect (cons (%logit p) (if correct high low))))
+                       collect (cons (%logit p) (svref targets (if correct 1 0)))))
          (slope 1d0)
          (intercept 0d0))
     (unless pairs
