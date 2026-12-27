@@ -327,45 +327,34 @@
               (if (< (abs p) epsilon) 0 p))))
     table))
 
+(defun %answer-tables (result epsilon)
+  "Question id → option table of p, for a decision-result-like RESULT."
+  (let ((tables (make-hash-table :test 'equal)))
+    (dolist (answer (%as-answer-list result) tables)
+      (setf (gethash (%answer-id answer) tables)
+            (%mass-table (%answer-mass answer) epsilon)))))
+
 (defun isolation-delta (packed separate &key (epsilon 1e-5))
   "Max abs p delta per question/option between two decision-result-like
    plists/alists (packed batch vs separate singles). Missing options
    count as 0. Masses with |p| < EPSILON are treated as 0. Returns the
    maximum |Δp|."
   (check-type epsilon (real 0 *))
-  (let ((left (%as-answer-list packed))
-        (right (%as-answer-list separate))
-        (left-map (make-hash-table :test 'equal))
-        (right-map (make-hash-table :test 'equal))
-        (ids nil))
-    (flet ((ingest (answers table)
-             (dolist (answer answers)
-               (let ((id (%answer-id answer)))
-                 (unless (member id ids :test #'equal)
-                   (push id ids))
-                 (setf (gethash id table)
-                       (%mass-table (%answer-mass answer) epsilon))))))
-      (ingest left left-map)
-      (ingest right right-map))
-    (let ((max-delta 0))
-      (dolist (id ids)
-        (let ((a (or (gethash id left-map) (make-hash-table :test 'equal)))
-              (b (or (gethash id right-map) (make-hash-table :test 'equal)))
-              (options nil))
-          (maphash (lambda (k v)
-                     (declare (ignore v))
-                     (push k options))
-                   a)
-          (maphash (lambda (k v)
-                     (declare (ignore v))
-                     (pushnew k options :test #'equal))
-                   b)
-          (dolist (option options)
-            (let ((delta (abs (- (or (gethash option a) 0)
-                                 (or (gethash option b) 0)))))
-              (when (> delta max-delta)
-                (setf max-delta delta))))))
-      max-delta)))
+  (let* ((left (%answer-tables packed epsilon))
+         (right (%answer-tables separate epsilon))
+         (none (make-hash-table :test 'equal))
+         (max-delta 0))
+    (flet ((keys (a b)
+             (union (loop for key being the hash-keys of a collect key)
+                    (loop for key being the hash-keys of b collect key)
+                    :test #'equal)))
+      (dolist (id (keys left right) max-delta)
+        (let ((a (gethash id left none))
+              (b (gethash id right none)))
+          (dolist (option (keys a b))
+            (setf max-delta (max max-delta
+                                 (abs (- (gethash option a 0)
+                                         (gethash option b 0)))))))))))
 
 (defun %metric (obj key)
   (cond
@@ -517,8 +506,9 @@
 
 (defun choice-concentration (pmax k)
   "Display helper: (pmax - 1/k) / (1 - 1/k) for k > 1, else 1.
-   Jev/Kev 'confidence' is this concentration above uniform — not
-   P(correct). Never used by calibration or option-order gates."
+   The Jev/Kev 'confidence' of a choice question; score questions use another
+   formula (decision-protocol:answer-confidence). It is not P(correct) and
+   never used by calibration or option-order gates."
   (check-type pmax real)
   (check-type k (integer 1 *))
   (if (<= k 1)
