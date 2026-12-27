@@ -146,6 +146,16 @@
            #:automation-at-budget
            #:option-order-spread
            #:isolation-delta
+           #:platt-map
+           #:make-platt-map
+           #:platt-map-slope
+           #:platt-map-intercept
+           #:fit-platt-map
+           #:calibrate
+           #:fit-temperature
+           #:temper-mass
+           #:coherence-gap
+           #:decision-flip-rate
            #:drift-report
            #:drift-report-p
            #:make-drift-report

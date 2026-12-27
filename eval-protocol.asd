@@ -1,5 +1,5 @@
 (defsystem "eval-protocol"
-  :version "0.3.3"
+  :version "0.4.0"
   :description "CLOS evaluation protocol for cl-stack (datasets, scorers, gates)"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -11,11 +11,12 @@
   :components ((:file "package")
                (:file "conditions")
                (:file "protocol")
-               (:file "calibration"))
+               (:file "calibration")
+               (:file "calibration-map"))
   :in-order-to ((test-op (test-op "eval-protocol/tests"))))
 
 (defsystem "eval-protocol/judge"
-  :version "0.3.3"
+  :version "0.4.0"
   :description "LLM-judge scorer for eval-protocol"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -35,6 +36,7 @@
                (:file "restarts-test")
                (:file "roles-test")
                (:file "calibration-test")
+               (:file "calibration-map-test")
                (:file "judge-test")
                (:file "demo-test"))
   :perform (test-op (o c)

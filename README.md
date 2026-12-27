@@ -42,7 +42,22 @@ Gates (both implement `gate-passes-p`):
 - `calibration-gate` — candidate Brier and ECE must not worsen vs baseline by more than `:brier-delta` / `:ece-delta` (default 0)
 - `option-order-gate` — max spread across options `<= :max-spread`
 
-Jev/Kev `confidence` is `choice-concentration` — `(pmax - 1/k) / (1 - 1/k)` — a **display** helper, never `P(correct)`. Gates read mass / Brier / ECE only (`concentration-as-accuracy-forbidden`).
+## Fitted maps and label-free checks (0.4.0)
+
+Raw decision-model probabilities can be far off: of the pairs Jev scored above 0.9 in one relevance test, 66% were relevant, and a two-parameter map halved the ECE ([arXiv 2611.11480](https://arxiv.org/abs/2611.11480)). Fit on one split, measure on another, and store the numbers with the model version.
+
+```lisp
+(let ((map (stack-eval:fit-platt-map dev-predictions)))   ; (p . correct-p) pairs
+  (stack-eval:calibrate map 0.9))                         ; the corrected p
+;; platt-map-slope / platt-map-intercept, make-platt-map to store and rebuild
+
+(stack-eval:temper-mass mass (stack-eval:fit-temperature items)) ; (mass . outcome) items
+```
+
+- `coherence-gap`: `|sum - 1|` over yes probabilities of statements of which exactly one is true (a statement and its negation, or a partition). Mean and maximum; needs no labels.
+- `decision-flip-rate`: the fraction of questions whose winner changes between two results, e.g. one bundled request against one request per question. `isolation-delta` gives the size of the shift, this one says how often it matters.
+
+The Jev/Kev `confidence` of a choice question is `choice-concentration` — `(pmax - 1/k) / (1 - 1/k)` — a **display** helper, never `P(correct)`. Gates read mass / Brier / ECE only (`concentration-as-accuracy-forbidden`).
 
 ```bash
 sbcl --load examples/calibration.lisp
